@@ -39,7 +39,6 @@
 }
 
 body {
-  /* font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; */
   background: var(--gradient-1);
   min-height: 100vh;
   color: #e5e5e5;
@@ -63,7 +62,6 @@ body {
   padding: 24px 32px;
   display: flex;
   flex-direction: column;
-  /* justify-content: space-between; */
   gap: 32px;
 }
 
@@ -81,6 +79,7 @@ body {
   padding: 19px 32px;
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
   width: 540px;
 }
@@ -89,6 +88,9 @@ body {
   font: var(--text-preset-1);
   color: var(--grey-700);
   letter-spacing: 1px;
+  overflow-wrap: break-word;
+  flex: 1;
+  min-width: 0;
 }
 
 .copy-btn {
@@ -97,6 +99,11 @@ body {
   color: var(--green-200);
   font-size: 1.1rem;
   cursor: pointer;
+  display: flex;
+  align-self: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .copy-btn img {
@@ -134,15 +141,15 @@ input[type="range"] {
 
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 28px;
+  height: 28px;
   background: #ffffff;
   border-radius: 50%;
   cursor: pointer;
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
-  border: 1px solid var(--green-200);
+  border: 2px solid var(--green-200);
   background-color: black;
   cursor: pointer;
 }
@@ -175,7 +182,6 @@ input[type="checkbox"]:checked::after {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  /* font-size: 0.75rem; */
 }
 
 .options label {
@@ -201,18 +207,44 @@ input[type="checkbox"]:checked::after {
 
 .bars {
   display: flex;
-  gap: 6px;
+  gap: 10px;
   align-items: center;
 }
 .bars .state {
   padding: 2px;
-  font: var(--text-preset-3);
+  font-size: 24px;
+  font-weight: 500;
   color: white;
 }
 .bars .bar {
   width: 12px;
-  height: 31px;
+  height: 29px;
   border: 1px solid #e5e5e5;
+}
+
+.bars.state0 .bar1 {
+  background: var(--red-500);
+  border: none;
+}
+
+.bars.state1 .bar1,
+.bars.state1 .bar2 {
+  background: var(--orange-400);
+  border: none;
+}
+
+.bars.state2 .bar1,
+.bars.state2 .bar2,
+.bars.state2 .bar3 {
+  background: var(--yellow-300);
+  border: none;
+}
+.bars.state3 .bar1,
+.bars.state3 .bar2,
+.bars.state3 .bar3,
+.bars.state3 .bar4 {
+  background: var(--green-200);
+  border: none;
 }
 
 /* BUTTON */
