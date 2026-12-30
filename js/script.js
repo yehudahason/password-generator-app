@@ -1,9 +1,22 @@
+import {
+  STRENGTH_LABELS,
+  calculateStrength,
+  generatePassword,
+  validateSettings,
+} from "./password.js";
+
+const form = document.querySelector(".card");
 const lengthRange = document.getElementById("lengthRange");
 const lengthValue = document.getElementById("lengthValue");
-const generateBtn = document.querySelector(".generate-btn");
-const stateEl = document.querySelector(".state");
-const copiedEl = document.querySelector(".copied");
+const passwordDisplay = document.getElementById("password");
 const copyBtn = document.querySelector(".copy-btn");
+const copiedEl = document.querySelector(".copied");
+const copyStatus = document.getElementById("copyStatus");
+const generationStatus = document.getElementById("generationStatus");
+const settingsError = document.getElementById("settingsError");
+const strengthStatus = document.getElementById("strengthStatus");
+const stateEl = document.querySelector(".state");
+const bars = document.querySelector(".bars");
 const options = {
   uppercase: document.getElementById("uppercase"),
   lowercase: document.getElementById("lowercase"),
@@ -11,129 +24,127 @@ const options = {
   symbols: document.getElementById("symbols"),
 };
 
-const states = ["TOO WEAK!", "WEAK", "MEDIUM", "STRONG"];
+let submitted = false;
+let copyTimer;
+let copyVersion = 0;
+let generationCount = 0;
 
-// Initialize length value on page load
-lengthValue.textContent = lengthRange.value;
-
-// add event listeners to options to update strength on change
-Object.values(options).forEach((value) => {
-  value.addEventListener("input", setStrength);
-});
-
-// update number when slider moves
-lengthRange.addEventListener("input", () => {
-  lengthValue.textContent = lengthRange.value;
-  setStrength();
-});
-
-generateBtn.addEventListener("click", () => {
-  const strength = setStrength();
-  if (strength === -1) {
-    return;
-  } else {
-    const password = generatePassword();
-    setPasswordDisplay(password);
-  }
-});
-
-// calculate strength based on options
-function calculateStrength() {
-  const optionsCount =
-    Number(options.uppercase.checked) +
-    Number(options.lowercase.checked) +
-    Number(options.numbers.checked) +
-    Number(options.symbols.checked);
-  console.log(optionsCount);
-  if (optionsCount === 0) {
-    return -1; // No options selected
-  } else if (optionsCount === 1 || lengthRange.value < 6) {
-    return 0; // TOO WEAK
-  } else if (optionsCount === 2 || lengthRange.value < 8) {
-    return 1; // WEEK
-  } else if (optionsCount === 3 || lengthRange.value < 12) {
-    return 2; // MEDIUM
-  } else {
-    return 3; // STRONG
-  }
-}
-
-// read options anytime you need them
-function getOptions() {
+function getSettings() {
   return {
     length: Number(lengthRange.value),
-    uppercase: options.uppercase.checked,
-    lowercase: options.lowercase.checked,
-    numbers: options.numbers.checked,
-    symbols: options.symbols.checked,
+    ...Object.fromEntries(
+      Object.entries(options).map(([name, input]) => [name, input.checked]),
+    ),
   };
 }
 
-function generatePassword() {
-  const opts = getOptions();
-  let charset = "";
-  if (opts.uppercase) charset += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  if (opts.lowercase) charset += "abcdefghijklmnopqrstuvwxyz";
-  if (opts.numbers) charset += "0123456789";
-  if (opts.symbols) charset += "!@#$%^&*()_+~`|}{[]:;?><,./-=";
-
-  let password = "";
-  for (let i = 0; i < opts.length; i++) {
-    const randomIndex = Math.floor(Math.random() * charset.length);
-    password += charset[randomIndex];
+function showError(error, focus = false) {
+  for (const control of [lengthRange, ...Object.values(options)]) {
+    control.removeAttribute("aria-invalid");
+    control.removeAttribute("aria-describedby");
   }
-  return password;
+  const message = error?.message ?? "";
+  if (settingsError.textContent !== message) settingsError.textContent = message;
+  if (!error) return;
+
+  const controls = error.field === "length" ? [lengthRange] : Object.values(options);
+  for (const control of controls) {
+    control.setAttribute("aria-invalid", "true");
+    control.setAttribute("aria-describedby", settingsError.id);
+  }
+  if (focus) controls[0].focus();
 }
 
-copyBtn.addEventListener("click", () => {
-  const password = document.querySelector(".password").textContent;
-  copyToClipboard(password);
+function updateSettings() {
+  const settings = getSettings();
+  lengthValue.textContent = settings.length;
+  lengthRange.style.setProperty(
+    "--range-progress",
+    `${100 * settings.length / Number(lengthRange.max)}%`,
+  );
+
+  const strength = calculateStrength(settings);
+  const label = STRENGTH_LABELS[strength] ?? "";
+  stateEl.textContent = label;
+  bars.className = strength === -1 ? "bars" : `bars state${strength}`;
+  const announcement = `Estimated strength for selected settings: ${label || "Not rated"}.`;
+  if (strengthStatus.textContent !== announcement) {
+    strengthStatus.textContent = announcement;
+  }
+
+  if (submitted) showError(validateSettings(settings));
+}
+
+// The read-only result is selectable by keyboard and grows for long passwords.
+function resizePassword() {
+  passwordDisplay.style.height = "auto";
+  passwordDisplay.style.height = `${passwordDisplay.scrollHeight}px`;
+}
+
+let lastWidth;
+const resizeObserver = new ResizeObserver(([entry]) => {
+  if (entry.contentRect.width !== lastWidth) {
+    lastWidth = entry.contentRect.width;
+    resizePassword();
+  }
+});
+resizeObserver.observe(passwordDisplay);
+document.fonts.ready.then(resizePassword);
+
+function resetCopyFeedback() {
+  clearTimeout(copyTimer);
+  copiedEl.textContent = "";
+  copyStatus.textContent = "";
+  copyStatus.className = "sr-only";
+}
+
+form.addEventListener("input", updateSettings);
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitted = true;
+  const settings = getSettings();
+  const error = validateSettings(settings);
+  showError(error, true);
+  if (error) return;
+
+  try {
+    passwordDisplay.value = generatePassword(settings);
+  } catch {
+    settingsError.textContent = "Unable to generate a password securely. Try again in a supported browser.";
+    return;
+  }
+
+  copyVersion++;
+  resetCopyFeedback();
+  copyBtn.disabled = false;
+  resizePassword();
+  generationCount++;
+  generationStatus.textContent =
+    `Password ${generationCount} generated, ${settings.length} characters. Copy it using the Copy password button.`;
 });
 
-function copyToClipboard(text) {
-  navigator.clipboard.writeText(text).then(
-    () => {
-      setCopiedDisplay(true);
-      setTimeout(() => {
-        setCopiedDisplay(false);
-      }, 2000);
-    },
-    (err) => {
-      alert("Failed to copy password: ", err);
-    }
-  );
-}
+copyBtn.addEventListener("click", async () => {
+  const password = passwordDisplay.value;
+  if (!password) return;
+  const version = ++copyVersion;
+  resetCopyFeedback();
 
-function setPasswordDisplay(password) {
-  const passwordDisplay = document.querySelector(".password");
-  passwordDisplay.textContent = password;
-  passwordDisplay.style.color = "white";
-}
+  try {
+    await navigator.clipboard.writeText(password);
+    if (version !== copyVersion) return;
+    copiedEl.textContent = "COPIED";
+    copyStatus.textContent = "Password copied to clipboard.";
+    copyTimer = setTimeout(() => {
+      copiedEl.textContent = "";
+    }, 2000);
+  } catch {
+    if (version !== copyVersion) return;
+    copyStatus.className = "copy-error";
+    copyStatus.textContent = "Copy failed. The password is selected for manual copying.";
+    passwordDisplay.focus();
+    passwordDisplay.select();
+  }
+});
 
-function setCopiedDisplay(set) {
-  if (set) {
-    copiedEl.innerHTML = "COPIED";
-  } else {
-    copiedEl.innerHTML = "";
-  }
-}
-// set strength display
-function setStrength() {
-  const strength = calculateStrength();
-  if (strength === -1) {
-    alert("Please select at least one option");
-    return -1;
-  } else {
-    updateStrengthState(strength);
-    updateStrengthBars(strength);
-    return strength;
-  }
-}
-// update strength functions
-function updateStrengthState(strength) {
-  stateEl.textContent = states[strength];
-}
-function updateStrengthBars(strength) {
-  const bars = document.querySelector(".bars");
-  bars.className = `bars state${strength}`;
-}
+updateSettings();
+resizePassword();

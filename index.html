@@ -9,35 +9,44 @@
       sizes="32x32"
       href="./assets/images/favicon-32x32.png"
     />
-
     <title>Frontend Mentor | Password generator app</title>
     <link rel="stylesheet" href="./css/style.css" />
-    <script src="./js/script.js" defer></script>
+    <script type="module" src="./js/script.js"></script>
   </head>
   <body>
     <main class="page">
       <h1 class="title">Password Generator</h1>
 
-      <!-- PASSWORD DISPLAY -->
       <div class="password-box">
-        <span class="password">P4$5W0rD!</span>
-        <button class="copy-btn" aria-label="Copy password">
-          <span class="copied"></span>
+        <textarea
+          class="password"
+          id="password"
+          aria-label="Generated password"
+          placeholder="P4$5W0rD!"
+          rows="1"
+          readonly
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+        <button class="copy-btn" type="button" aria-label="Copy password" disabled>
+          <span class="copied" aria-hidden="true"></span>
+          <span class="copy-label" aria-hidden="true">Copy</span>
           <img src="./assets/images/icon-copy.svg" alt="" />
         </button>
+        <p id="copyStatus" class="sr-only" role="status"></p>
       </div>
-      <section class="card">
-        <!-- LENGTH -->
+
+      <form class="card" novalidate aria-label="Password settings">
         <div class="length">
           <div class="length-header">
             <label for="lengthRange">Character Length</label>
-            <span class="length-value" id="lengthValue"></span>
+            <span class="length-value" id="lengthValue" aria-hidden="true">0</span>
           </div>
           <input type="range" id="lengthRange" min="0" max="20" value="0" />
         </div>
 
-        <!-- OPTIONS -->
-        <div class="options">
+        <fieldset class="options">
+          <legend class="sr-only">Character types</legend>
           <label>
             <input type="checkbox" id="uppercase" />
             Include Uppercase Letters
@@ -54,26 +63,28 @@
             <input type="checkbox" id="symbols" />
             Include Symbols
           </label>
-        </div>
+        </fieldset>
 
-        <!-- STRENGTH -->
         <div class="strength">
           <span>STRENGTH</span>
-
           <div class="bars">
-            <span class="state"></span>
-            <span class="bar bar1"></span>
-            <span class="bar bar2"></span>
-            <span class="bar bar3"></span>
-            <span class="bar bar4"></span>
+            <span class="state" aria-hidden="true"></span>
+            <span class="bar bar1" aria-hidden="true"></span>
+            <span class="bar bar2" aria-hidden="true"></span>
+            <span class="bar bar3" aria-hidden="true"></span>
+            <span class="bar bar4" aria-hidden="true"></span>
           </div>
+          <p id="strengthStatus" class="sr-only" role="status">Estimated strength for selected settings: Not rated.</p>
         </div>
 
-        <!-- BUTTON -->
-        <button class="generate-btn">
-          GENERATE <img src="./assets/images/icon-arrow-right.svg" alt="" />
-        </button>
-      </section>
+        <div class="generate">
+          <p class="validation" id="settingsError" role="alert"></p>
+          <button class="generate-btn" type="submit">
+            GENERATE <img src="./assets/images/icon-arrow-right.svg" alt="" />
+          </button>
+        </div>
+        <p id="generationStatus" class="sr-only" role="status"></p>
+      </form>
     </main>
     <footer class="attribution">
       <span class="separator" aria-hidden="true"> • </span>
@@ -82,10 +93,8 @@
         href="https://www.frontendmentor.io/profile/yehudahason"
         target="_blank"
         rel="noopener noreferrer"
-      >
-        @Yehuda Hason
-      </a>
-      <span class="year" aria-hidden="true"> 2026 </span>
+      >@Yehuda Hason</a>
+      <span class="year">2026</span>
     </footer>
   </body>
 </html>
